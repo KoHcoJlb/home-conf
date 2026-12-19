@@ -8,5 +8,5 @@ test -d /run/systemd/system || exit 0
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 
 systemctl --user daemon-reload
-systemctl --user enable --now chezmoi-update.timer
+systemctl --user enable --now chezmoi-update.timer tmux.service
 {{ end -}}

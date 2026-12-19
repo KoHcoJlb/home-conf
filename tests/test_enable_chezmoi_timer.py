@@ -4,7 +4,7 @@ from pathlib import Path
 
 SOURCE = (
     Path(__file__).resolve().parents[1]
-    / "home/dot_config/systemd/user/run_after_enable_chezmoi_update.sh.tmpl"
+    / "home/dot_config/systemd/user/run_after_enable_units.sh.tmpl"
 )
 SCRIPT = "\n".join(SOURCE.read_text().splitlines()[1:-1])
 MOCKS = """
@@ -44,7 +44,7 @@ def check():
             path = runtime or f"/run/user/{uid}"
             expected = (
                 f"{path}|--user daemon-reload\n"
-                f"{path}|--user enable --now chezmoi-update.timer\n"
+                f"{path}|--user enable --now chezmoi-update.timer tmux.service\n"
             )
         assert (result.returncode, result.stdout, result.stderr) == (0, expected, "")
 

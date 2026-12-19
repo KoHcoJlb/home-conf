@@ -1,0 +1,14 @@
+{{ if eq .chezmoi.os "linux" -}}
+[Unit]
+Description=Pre-start the shell tmux session
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=%h/.nix-packages/bin/zsh -ec 'tmux has-session -t "=shell" 2>/dev/null && exit 0; \
+    tmux new-session -d -s shell; \
+    repeat 4 tmux new-window -d -t shell:'
+
+[Install]
+WantedBy=default.target
+{{ end -}}
