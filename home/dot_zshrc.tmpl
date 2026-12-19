@@ -9,6 +9,12 @@ fi
 fpath=("{{ .chezmoi.workingTree }}/completions" ~/.nix-profile/share/zsh/site-functions ~/.nix-packages/share/zsh/site-functions /usr/share/zsh/site-functions $fpath)
 
 export ZSH="{{ .chezmoi.workingTree }}/ohmyzsh"
+if [[ $module_path[1] == /nix/store/* ]]; then
+  ZSH_CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/nix-zsh"
+  mkdir -p "$ZSH_CACHE_DIR"
+  ZSH_COMPDUMP="$ZSH_CACHE_DIR/.zcompdump-$ZSH_VERSION"
+fi
+
 source $ZSH/zshrc
 
 source $HOME/.nix-packages/etc/profile.d/command-not-found.sh

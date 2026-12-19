@@ -14,7 +14,25 @@ def check():
         home = Path(directory)
         (home / ".local/share/chezmoi/.git").mkdir(parents=True)
         (home / ".shellenv").write_text(
-            MOCKS + '\nchezmoi() { print -rn -- "$NIX_CONFIG" > "$HOME/nix-config"; }\n'
+            MOCKS
+            + """
+chezmoi() {
+  local PATH=$TEST_PATH
+  print -rn -- "$NIX_CONFIG" > "$HOME/apply-config"
+  for script in run_after_10_install_packages run_onchange_after_20_nixpkgs_upgrade; do
+    local template="$ROOT/home/dot_config/nix/$script.sh.tmpl"
+    command chezmoi --source "$ROOT" execute-template < "$template" > "$HOME/script.sh" || return
+    sh -c '
+      nix() {
+        case "$1 $2" in
+          "build -o"|"profile upgrade") printf %s "$NIX_CONFIG" > "$HOME/$1-config" ;;
+        esac
+      }
+      . "$HOME/script.sh"
+    ' || return
+  done
+}
+"""
         )
         hook = home / ".config/nix/cache-only-hook"
         hook.parent.mkdir(parents=True)
@@ -24,13 +42,28 @@ def check():
             "max-jobs = 1\nbuilders =\nsandbox = false\n"
             "build-users-group =\nconnect-timeout = 7"
         )
-        env = dict(os.environ, HOME=directory, NIX_CONFIG=inherited, TMUX_PANE="")
-        config_file = home / "nix-config"
+        env = dict(
+            os.environ,
+            HOME=directory,
+            ROOT=str(ROOT),
+            TEST_PATH=os.environ["PATH"],
+            NIX_CONFIG=inherited,
+            TMUX_PANE="",
+        )
+        env.pop("CHEZMOI_ALLOW_BUILD", None)
+        config_file = home / "build-config"
 
-        for args in (["--allow-build"], []):
-            subprocess.run([str(SOURCE), *args], env=env, check=True, timeout=10)
+        for command, allow_build in (
+            ([str(SOURCE), "--allow-build"], True),
+            ([str(SOURCE)], False),
+            (["zsh", "-c", 'source "$HOME/.shellenv"; chezmoi apply'], False),
+        ):
+            config_file.unlink(missing_ok=True)
+            subprocess.run(command, env=env, check=True, timeout=10)
+            assert (home / "apply-config").read_text() == inherited
+            assert (home / "profile-config").read_text() == inherited
             config = config_file.read_text()
-            if args:
+            if allow_build:
                 assert config == inherited, config
             else:
                 assert config.startswith(inherited + "\n"), config

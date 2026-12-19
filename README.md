@@ -6,8 +6,9 @@
 signature from a key in the local checkout's `allowed_signers`. Unsigned tips
 and invalid or untrusted signatures fail the update.
 
-Updates use cached Nix packages only by default and fail if a build is needed.
-Run `./update.zsh --allow-build` to permit building missing packages.
+Both `chezmoi apply` and `./update.zsh` require cached packages for `homeEnv`
+by default. To build missing packages, use `CHEZMOI_ALLOW_BUILD=true chezmoi apply`
+or `./update.zsh --allow-build`. `nix profile upgrade` uses your usual Nix settings.
 
 ## Hydra
 

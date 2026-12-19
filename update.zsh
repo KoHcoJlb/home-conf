@@ -6,7 +6,7 @@ for arg in "$@"; do
     --allow-build) allow_build=true ;;
     --help|-h)
       print -r -- "Usage: $0 [--allow-build]"
-      print -r -- "Use cached packages only; --allow-build permits building missing packages."
+      print -r -- "Use cached packages for homeEnv; --allow-build permits building missing packages."
       exit 0
       ;;
     *)
@@ -18,14 +18,6 @@ done
 
 source "$HOME/.shellenv" || exit
 export SSH_AUTH_SOCK=${SSH_AUTH_SOCK:-${ZSH_SSH_AGENT_SOCK:-$HOME/.ssh/auth_sock}}
-
-if [[ "$allow_build" == false ]]; then
-  export NIX_CONFIG="${NIX_CONFIG:-}
-max-jobs = 0
-builders =
-always-allow-substitutes = true
-pre-build-hook = $HOME/.config/nix/cache-only-hook"
-fi
 
 function do_update {
   setopt local_options err_return
@@ -62,7 +54,7 @@ function do_update {
 
     git submodule update --recursive || return
 
-    chezmoi apply
+    CHEZMOI_ALLOW_BUILD=$allow_build chezmoi apply
   } always {
     zsystem flock -u "$update_lock_fd"
   }

@@ -4,4 +4,11 @@ set -e
 
 {{- $flake := joinPath .chezmoi.workingTree "flake" }}
 
+{{ if ne (env "CHEZMOI_ALLOW_BUILD") "true" -}}
+NIX_CONFIG="${NIX_CONFIG:-}
+max-jobs = 0
+builders =
+always-allow-substitutes = true
+pre-build-hook = $HOME/.config/nix/cache-only-hook" \
+{{ end -}}
 nix build -o {{ .chezmoi.homeDir }}/.nix-packages "path:{{ $flake }}#homeEnv"
