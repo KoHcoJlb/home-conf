@@ -6,9 +6,10 @@
 signature from a key in the local checkout's `allowed_signers`. Unsigned tips
 and invalid or untrusted signatures fail the update.
 
-Both `chezmoi apply` and `./update.zsh` require cached packages for `homeEnv`
+On Linux, `chezmoi apply` and `./update.zsh` require cached packages for `homeEnv`
 by default. To build missing packages, use `CHEZMOI_ALLOW_BUILD=true chezmoi apply`
-or `./update.zsh --allow-build`. `nix profile upgrade` uses your usual Nix settings.
+or `./update.zsh --allow-build`. On other systems, `homeEnv` uses your usual Nix
+settings, as does `nix profile upgrade` on all systems.
 
 ## Hydra
 

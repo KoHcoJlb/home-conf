@@ -1,3 +1,4 @@
+import json
 import os
 import subprocess
 import tempfile
@@ -21,7 +22,7 @@ chezmoi() {
   print -rn -- "$NIX_CONFIG" > "$HOME/apply-config"
   for script in run_after_10_install_packages run_onchange_after_20_nixpkgs_upgrade; do
     local template="$ROOT/home/dot_config/nix/$script.sh.tmpl"
-    command chezmoi --source "$ROOT" execute-template < "$template" > "$HOME/script.sh" || return
+    command chezmoi --source "$ROOT" --override-data "$TEST_DATA" execute-template < "$template" > "$HOME/script.sh" || return
     sh -c '
       nix() {
         case "$1 $2" in
@@ -53,11 +54,15 @@ chezmoi() {
         env.pop("CHEZMOI_ALLOW_BUILD", None)
         config_file = home / "build-config"
 
-        for command, allow_build in (
-            ([str(SOURCE), "--allow-build"], True),
-            ([str(SOURCE)], False),
-            (["zsh", "-c", 'source "$HOME/.shellenv"; chezmoi apply'], False),
+        apply = ["zsh", "-c", 'source "$HOME/.shellenv"; chezmoi apply']
+        for system, command, allow_build in (
+            ("darwin", [str(SOURCE)], True),
+            ("darwin", apply, True),
+            ("linux", [str(SOURCE), "--allow-build"], True),
+            ("linux", [str(SOURCE)], False),
+            ("linux", apply, False),
         ):
+            env["TEST_DATA"] = json.dumps({"chezmoi": {"os": system}})
             config_file.unlink(missing_ok=True)
             subprocess.run(command, env=env, check=True, timeout=10)
             assert (home / "apply-config").read_text() == inherited

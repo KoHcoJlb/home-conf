@@ -6,7 +6,7 @@ for arg in "$@"; do
     --allow-build) allow_build=true ;;
     --help|-h)
       print -r -- "Usage: $0 [--allow-build]"
-      print -r -- "Use cached packages for homeEnv; --allow-build permits building missing packages."
+      print -r -- "On Linux, homeEnv requires cached packages by default. Use --allow-build to build missing packages."
       exit 0
       ;;
     *)
